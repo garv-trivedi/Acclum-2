@@ -934,6 +934,36 @@ def the_Frequency_vs_Luminosity_part2(p):
         b=1e15
     )
 
+def run(p):
+    p += 1
+    st.markdown('# Spectrum of Standard Accretion Disk')
+
+    option_selected = st.selectbox(
+        "Select Property :",
+        [
+            "Luminosity profile",
+            "Temperature Profile",
+            "Region (a) Inner Disk Profile",  # <-- Added option
+        ],
+        key="run_selectbox",
+    )
+
+    if option_selected == "Temperature Profile":
+        p += 1
+        the_R_vs_T_part(p)
+
+    elif option_selected == "Luminosity profile":
+        p += 1
+        the_Frequency_vs_Luminosity_part2(p)
+
+    elif option_selected == "Region (a) Inner Disk Profile":  # <-- Added handler
+        p += 1
+        the_region_a_part()
+
+
+p = 1
+run(p)
+
 # --------------------------------------------------
 # Writing formulas using LaTeX
 # --------------------------------------------------
@@ -1284,37 +1314,7 @@ else:
             st.dataframe(dataset, use_container_width=True)
 
 
-#---------------------------------------------------------------------------------------------------------        
-def run(p):
-    p += 1
-    st.markdown('# Spectrum of Standard Accretion Disk')
-
-    option_selected = st.selectbox(
-        "Select Property :",
-        [
-            "Luminosity profile",
-            "Temperature Profile",
-            "Region (a) Inner Disk Profile",  # <-- Added option
-        ],
-        key="run_selectbox",
-    )
-
-    if option_selected == "Temperature Profile":
-        p += 1
-        the_R_vs_T_part(p)
-
-    elif option_selected == "Luminosity profile":
-        p += 1
-        the_Frequency_vs_Luminosity_part2(p)
-
-    elif option_selected == "Region (a) Inner Disk Profile":  # <-- Added handler
-        p += 1
-        the_region_a_part()
-
-
-p = 1
-run(p)
-
+#---------------------------------------------------------------------------------------------------------       
 #--------------------------------------------------------------------------------------------------------
 #--------------------------------------------------------------------------------------------------------
 # conversion calculator 
