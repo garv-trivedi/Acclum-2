@@ -566,7 +566,7 @@ if choice =='Accretion rate':
 if choice =='Eddington ratio and accretion efficiency':
     st.sidebar.latex(r"\dot{M} = \frac {\epsilon} {\zeta} \frac {1.3 10^{31}}{c^2} M_{BH} \ ,where \ M_{BH} \ is \ in \ solar \ masses")
     eddington_ratio = st.sidebar.number_input(r"Eddington ratio ($\epsilon$)", value=1e-1, format="%e")
-    accretion_efficiency = st.sidebar.number_input( r"Accretion efficiency ($\zeta$)", value=1e-1, format="%e")
+    accretion_efficiency = st.sidebar.number_input("Accretion efficiency ($\zeta$)", value=1e-1, format="%e")
     m_dot=m_dotf(eddington_ratio,accretion_efficiency)
 
 # ------------------------------------------------------------
@@ -772,8 +772,8 @@ def the_region_a_part():
         r_in=r_in_val
     )
 
-    st.info(rf"Transition Radius $r_{{s,ab}} = {r_ab:.2f} \, R_S$")
-    
+    st.info(f"Transition Radius $r_{{s,ab}} = {r_ab:.2f} \, R_S$")
+
     # Render plots
     fig = plot_region_a(r_grid, T_vals, n_vals, r_ab)
     st.pyplot(fig)
@@ -781,11 +781,7 @@ def the_region_a_part():
 #---------------------------------------------------------------------------------------------------------
 
 def the_Frequency_vs_Luminosity_part2(p):
-    global frequencies
-    global luminosities
-    global luminosities_a
-    global luminosities_b
-    global luminosities_c
+    global frequencies, luminosities
     
     #creating a list of frequencies based on large or small data option
     p+=1
@@ -815,34 +811,36 @@ def the_Frequency_vs_Luminosity_part2(p):
                            list(np.linspace(4.3e14, 7.5e14,20))+ \
                            list(np.linspace(7.5e14, 3e16,20)))
         frequencies=list(dict.fromkeys(frequencies1))
-    #finding corresponding luminosity density for selected frequency list                      
-    
-    # Finding regional luminosity densities for each frequency
-
-    # Initialise luminosity arrays
+    # Calculate the full-disk and region-wise luminosity density arrays.
+    # All four arrays use the same frequency grid so the selected region can
+    # pass through the original plotting, table, and SED-generation workflow.
     luminosities = []
     luminosities_a = []
     luminosities_b = []
     luminosities_c = []
 
-    # Calculate spectrum at each frequency
-    for i in frequencies:
+    for nu in frequencies:
+        components = luminosity2_components(nu)
 
-        components = luminosity2_components(i)
+        L_a_raw = components["a"]
+        L_b_raw = components["b"]
+        L_c_raw = components["c"]
 
-        # Extract numerical luminosities from the dictionary
-        L_a = components["a"]
-        L_b = components["b"]
-        L_c = components["c"]
+        # Keep each region's array finite for plotting and SED export.
+        L_a = float(L_a_raw) if np.isfinite(L_a_raw) else 0.0
+        L_b = float(L_b_raw) if np.isfinite(L_b_raw) else 0.0
+        L_c = float(L_c_raw) if np.isfinite(L_c_raw) else 0.0
 
-        # Store separate regional spectra
         luminosities_a.append(L_a)
         luminosities_b.append(L_b)
         luminosities_c.append(L_c)
 
-        # Full disk spectrum (a + b + c)
-        luminosities.append(L_a + L_b + L_c)
-
+        # Preserve the original full-disk calculation and infinity handling.
+        L_total = L_a_raw + L_b_raw + L_c_raw
+        if L_total != np.inf:
+            luminosities.append(L_total)
+        else:
+            luminosities.append(0)
 
         # ============================================================
     # DIAGNOSTIC: REGION-WISE SPECTRAL LUMINOSITY
@@ -863,13 +861,11 @@ def the_Frequency_vs_Luminosity_part2(p):
             # Calculate each region's contribution separately
             components = luminosity2_components(float(diag_nu))
 
-            # Extract numerical values from dictionary
             L_a = components["a"]
             L_b = components["b"]
             L_c = components["c"]
-
             L_total = L_a + L_b + L_c
-            
+
             st.write(f"Frequency = {diag_nu:.6e} Hz")
 
             st.write(f"Region (a): L_nu = {L_a:.6e} W/Hz")
@@ -892,60 +888,46 @@ def the_Frequency_vs_Luminosity_part2(p):
 
         else:
             st.warning("No frequencies available for diagnostics.")
-
     
-   
-def run(p):
-    p += 1
-    st.markdown('# Spectrum of Standard Accretion Disk')
-
-    option_selected = st.selectbox(
-        "Select Property :",
+    # Select which spectrum is passed to the existing output workflow.
+    # The default retains the original full-disk behaviour.
+    spectrum_region = st.selectbox(
+        "Select disk region for spectral plot:",
         [
-            "Luminosity profile",
-            "Temperature Profile",
-            "Region (a) Inner Disk Profile",  # <-- Added option
+            "Full disk (a + b + c)",
+            "Region (a)",
+            "Region (b)",
+            "Region (c)",
         ],
-        key="run_selectbox",
+        index=0,
+        key="spectrum_region_selector",
     )
 
-    if option_selected == "Temperature Profile":
-        p += 1
-        the_R_vs_T_part(p)
+    if spectrum_region == "Region (a)":
+        plot_luminosities = luminosities_a
+    elif spectrum_region == "Region (b)":
+        plot_luminosities = luminosities_b
+    elif spectrum_region == "Region (c)":
+        plot_luminosities = luminosities_c
+    else:
+        plot_luminosities = luminosities
 
-    elif option_selected == "Luminosity profile":
-        p += 1
-        the_Frequency_vs_Luminosity_part2(p)
-
-    elif option_selected == "Region (a) Inner Disk Profile":  # <-- Added handler
-        p += 1
-        the_region_a_part()
-
-
-p = 1
-run(p)
-
-# --------------------------------------------------
-# Writing formulas using LaTeX
-# --------------------------------------------------
-
-col1, col2 = st.columns([2, 1.5])
-
-with col1:
-    st.latex(r"\dot{M} = \frac{\epsilon}{\zeta} " r"\frac{1.3 \times 10^{31}}{c^2} " r"\frac{M_{\bullet}}{M_{\odot}}")
-
-    st.latex(r"T(r)^4 = \left(\frac{3GM_{\bullet}\dot{M}}{8\pi\sigma}\right)" r"\left[\frac{1-\sqrt{\frac{r_{ISCO}}{r}}}{r^3}\right]" r"\quad K^4")
-
-    st.latex(r"L_\nu = \frac{16\pi^2 h\nu^3}{c^2}\cos i" r"\int_{r_i}^{r_o}" r"\frac{r}{e^{\frac{h\nu}{kT(r)}}-1}\,dr" r"\quad W\,Hz^{-1}")
-
-with col2:
-    st.write(r"Where:")
-    st.write(r"$\epsilon \rightarrow Eddington\ ratio$")
-    st.write(r"$\zeta \rightarrow Accretion\ efficiency$")
-    st.write(r"$M_{\bullet} \rightarrow Mass\ of\ black\ hole$")
-    st.write(r"$\dot{M} \rightarrow Accretion\ rate$")
-    st.write(r"$\sigma \rightarrow Stefan\text{-}Boltzmann\ constant$")
-    st.write(r"$h \rightarrow Planck's\ constant$")
+    #writing formulas using latex
+            
+    col1,col2=st.columns([2,1.5])
+    with  col1:
+        st.latex(r" \dot{M} = \frac {\epsilon} {\zeta} \frac {1.3 \times 10^{31}}{c^2} \frac{M_{\bullet}}{M_{\odot}} ")    
+        st.latex(r"T(r)^4 =\left( \frac {3GM_{\bullet}\dot{M}} {8 \pi \sigma}\right)\left [\frac{1 - \sqrt{\frac{r_{ISCO}}{r}}}{r^3} \right] \ \ K^4")
+        st.latex(r'L_\nu = \frac{16 \pi^2 h \nu^3}{c^2} cosi \int_{r_i}^{r_o}  \frac{r}{e^{\frac{h \nu}{k T(r)}}-1} d r \ \ W Hz^{-1}')
+    
+    with col2:
+        st.write(r"$ Where, $")
+        st.write(r"$ \epsilon \rightarrow Eddington \ ratio $")
+        st.write(r"$ \zeta \rightarrow Accretion \ efficiency $")
+        st.write(r"$ M_{\bullet} \rightarrow Mass \ of \ black \ hole $")
+        st.write(r"$ \dot{M} \rightarrow Accretion \ rate $")
+        st.write(r"$ \sigma \rightarrow  Stefan \ Bolzsmann \ constant $")
+        st.write(r"$ h \rightarrow  Planck's \ constant $")
 
    # if st.checkbox(r"Derivation of $ \dot{M} $",value=False):
     #    st.latex(r"L = \zeta \dot{M} c^2")
@@ -990,7 +972,8 @@ with col2:
         st.table(data)
 
     #integrating the luminosity density curve wuth respect to frequency to get Luminosity
-    L_np=np.trapezoid(luminosities,frequencies)
+    L=integrate_curve(frequencies,plot_luminosities,a=1e10,b=1e15)
+    L_np=np.trapezoid(plot_luminosities,frequencies)
 
     st.success(f"""
     Bolometric Luminosity 
@@ -1024,7 +1007,7 @@ with col2:
             ""
             "Hz"
         with col6:
-            frequencies_snipped,luminosities_snipped = snip_data(frequencies, luminosities, x1, x2)
+            frequencies_snipped,luminosities_snipped = snip_data(frequencies, plot_luminosities, x1, x2)
             L_snipped = integrate_curve(frequencies_snipped,luminosities_snipped,a=1e10,b=1e15)
             ""
             st.success(f"{L_snipped:.4e} Watts")
@@ -1032,16 +1015,16 @@ with col2:
          #      r'$ \bar{L} =\frac{ {\int_{\nu_1}^{\nu_2}}{L_\nu} d\nu} {\nu_2-\nu_1} = $' +f" {L_snipped/(x2-x1):e} Watts/Hz")
 
     else:
-        frequencies_snipped,luminosities_snipped = snip_data(frequencies, luminosities, 3e12, 4.3e14)
+        frequencies_snipped,luminosities_snipped = snip_data(frequencies, plot_luminosities, 3e12, 4.3e14)
         L_IR = integrate_curve(frequencies_snipped,luminosities_snipped,a=1e10,b=1e15)
 
-        frequencies_snipped,luminosities_snipped = snip_data(frequencies, luminosities, 4.3e14, 7.5e14)
+        frequencies_snipped,luminosities_snipped = snip_data(frequencies, plot_luminosities, 4.3e14, 7.5e14)
         L_visible = integrate_curve(frequencies_snipped,luminosities_snipped,a=1e10,b=1e15)
 
-        frequencies_snipped,luminosities_snipped = snip_data(frequencies, luminosities,7.5e14, 3e16)
+        frequencies_snipped,luminosities_snipped = snip_data(frequencies, plot_luminosities,7.5e14, 3e16)
         L_UV = integrate_curve(frequencies_snipped,luminosities_snipped,a=1e10,b=1e15)
 
-        frequencies_snipped,luminosities_snipped = snip_data(frequencies, luminosities,3e16, 3e19)
+        frequencies_snipped,luminosities_snipped = snip_data(frequencies, plot_luminosities,3e16, 3e19)
         L_xray = integrate_curve(frequencies_snipped,luminosities_snipped,a=1e10,b=1e15)
 
         df=pd.DataFrame({"Range":["IR","Visible","UV","X-ray"],
@@ -1055,48 +1038,15 @@ with col2:
 
     #changing frequency to KeV and EL= frequency * luminosity density 
     energies=[h*v/(1.60217663e-19*1e3) for v in frequencies]
-    
-    
-# ============================================================
-# SPECTRUM REGION SELECTION
-# ============================================================
-
-spectrum_region = st.selectbox(
-    "Select disk region for spectral plot:",
-    [
-        "Full disk (a + b + c)",
-        "Region (a)",
-        "Region (b)",
-        "Region (c)",
-    ],
-    key="spectrum_region_selector",
-)
-
-if spectrum_region == "Region (a)":
-    plot_luminosities = luminosities_a
-
-elif spectrum_region == "Region (b)":
-    plot_luminosities = luminosities_b
-
-elif spectrum_region == "Region (c)":
-    plot_luminosities = luminosities_c
-
-else:
-    plot_luminosities = luminosities
-
-# Energy representation of the selected spectrum
-    plot_EL = [e * L for e, L in zip(energies, plot_luminosities)]
-
-    
-    EL=[e*v for e,v in zip(luminosities,frequencies)]    
+    EL=[e*v for e,v in zip(plot_luminosities,frequencies)]    
     
     
     # Storing values of r and t together in R_vs_T
-    dataset=pd.DataFrame({"frequency":frequencies,"Luminosity":luminosities})    
+    dataset=pd.DataFrame({"frequency":frequencies,"Luminosity":plot_luminosities})    
 
     # Finding maximum and minimum temperatures
     try:
-        lmax = max(luminosities)
+        lmax = max(plot_luminosities)
         
     except:
         lmin, lmax = 'undetermined', 'undetermined'
@@ -1120,7 +1070,7 @@ else:
         yo=1e0
         yn=1e50
         
-        nuLnu=[nu*L for nu,L in zip(frequencies,luminosities)]
+        nuLnu=[nu*L for nu,L in zip(frequencies,plot_luminosities)]
                  
         freq_Ryd=[i/3.28984196e15 for  i in frequencies]
         nuLnu_cgs =[i*1e7 for i in nuLnu]
@@ -1162,8 +1112,8 @@ else:
         yn=1e46
        
         st.latex(r'\LARGE{\underline{\bold{L_\nu \ vs \  \nu}}}')
-        nuLnu_plot = [nu * L for nu, L in zip(frequencies, plot_luminosities)]
-        plot_log_scale(frequencies, nuLnu_plot, xo, xn, yo, yn, spectrumv=True, xlabel=r'$log(\nu) \ in \ Hz$', ylabel=r'${\nu}log(L_{\nu}) \ in \ W $')
+        nuLnu=[nu*L for nu,L in zip(frequencies,plot_luminosities)]
+        plot_log_scale(frequencies, nuLnu,xo,xn,yo,yn,spectrumv=True,xlabel=r'$log(\nu) \ in \ Hz$',ylabel=r'${\nu}log(L_{\nu}) \ in \ W $')
 
         st.info(r'Max $ L_\nu $ = ' + f'{lmax:e} '+ r' $W m^{-2} Hz^{-1}$' + f'observed in {spectrum_category(f_lmax)} region at ' +r'$ \nu $'+ f" = {f_lmax:.1e} Hz")
 
@@ -1185,7 +1135,7 @@ else:
         xn=h*1e24/(1.60217663e-19*1e3)
         yo=1e-4
         yn=1e50
-        plot_log_scale(energies, plot_EL, xo, xn, yo, yn, spectrume=True, xlabel='log(E) in KeV', ylabel=r'$log(EL_E) \ in \ W $')
+        plot_log_scale(energies, EL,xo,xn,yo,yn,spectrume=True, xlabel='log(E) in KeV',ylabel=r'$log(EL_E) \ in \ W $')
 
         data={"Energy (keV)":energies,"energy flux (W)":EL}
         dataset=pd.DataFrame(data)
@@ -1208,7 +1158,7 @@ else:
         d=dpsc*3.0856776e16 #changing distance to m
         
         cgs=st.checkbox('cgs unit',value=True)
-        EFE=[i/(4*pi*d**2) for i in plot_EL]
+        EFE=[i/(4*pi*d**2) for i in EL]
         if cgs:
             xo=1e-17
             xn=1e16
@@ -1250,7 +1200,7 @@ else:
         st.latex(r"\nu F_\nu =\nu \frac {L_\nu}{4 \pi d^2} \ where \ d \ is \ in \ meters")
         dpsc=st.number_input('enter distance from source in parsecs',value=1620.3e6,format='%e')
         d=dpsc*3.0856776e16            
-        nuFnu = [nu * L / (4 * pi * d**2) for nu, L in zip(frequencies, plot_luminosities)]
+        nuFnu=[nu*L/(4*pi*d**2) for nu,L in zip(frequencies,plot_luminosities)]
         plot_log_scale(frequencies, nuFnu,xo,xn,yo,yn,spectrumv=True, xlabel=r'$log(\nu) in Hz$',ylabel=r'$log(\nu L_{\nu}) (watts) $')
 
         if st.checkbox("View data(Hz vs watts)",key="data g4"):
@@ -1265,7 +1215,7 @@ else:
         if st.checkbox("View data (Ryd vs erg/s)",key="data g5",value=True):
             
             freq_Ryd=[i/3.28984196e15 for  i in frequencies]
-            nuLnu_cgs =[i*1e3 for i in nuLnu_plot]
+            nuLnu_cgs =[i*1e3 for i in nuLnu]
             data={r"frequencies (Hz)":freq_Ryd,r"$\nu F_{\nu} erg/s":nuFnu_cgs}
             
             dataset=pd.DataFrame(data)
@@ -1275,7 +1225,37 @@ else:
             st.dataframe(dataset, use_container_width=True)
 
 
-#---------------------------------------------------------------------------------------------------------       
+#---------------------------------------------------------------------------------------------------------        
+def run(p):
+    p += 1
+    st.markdown('# Spectrum of Standard Accretion Disk')
+
+    option_selected = st.selectbox(
+        "Select Property :",
+        [
+            "Luminosity profile",
+            "Temperature Profile",
+            "Region (a) Inner Disk Profile",  # <-- Added option
+        ],
+        key="run_selectbox",
+    )
+
+    if option_selected == "Temperature Profile":
+        p += 1
+        the_R_vs_T_part(p)
+
+    elif option_selected == "Luminosity profile":
+        p += 1
+        the_Frequency_vs_Luminosity_part2(p)
+
+    elif option_selected == "Region (a) Inner Disk Profile":  # <-- Added handler
+        p += 1
+        the_region_a_part()
+
+
+p = 1
+run(p)
+
 #--------------------------------------------------------------------------------------------------------
 #--------------------------------------------------------------------------------------------------------
 # conversion calculator 
