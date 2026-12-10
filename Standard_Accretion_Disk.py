@@ -815,30 +815,25 @@ def the_Frequency_vs_Luminosity_part2(p):
     
     # Finding regional luminosity densities for each frequency
 
-    luminosities = []
+# Initialise luminosity arrays
+luminosities = []
+luminosities_a = []
+luminosities_b = []
+luminosities_c = []
 
-    luminosities_a = []
-    luminosities_b = []
-    luminosities_c = []
+# Calculate spectrum at each frequency
+for i in frequencies:
 
-    for i in frequencies:
+    components = luminosity2_components(i)
 
-      components = luminosity2_components(i)
+    L_a, L_b, L_c = components
 
-      L_a = components["a"]
-      L_b = components["b"]
-      L_c = components["c"]
+    luminosities_a.append(L_a)
+    luminosities_b.append(L_b)
+    luminosities_c.append(L_c)
 
-      L_total = L_a + L_b + L_c
-
-    # Store individual regional contributions
-      luminosities_a.append(L_a if np.isfinite(L_a) else 0)
-      luminosities_b.append(L_b if np.isfinite(L_b) else 0)
-      luminosities_c.append(L_c if np.isfinite(L_c) else 0)
-
-    # Preserve the existing full-disk spectrum
-      luminosies_total = L_total if np.isfinite(L_total) else 0
-      luminosities.append(luminosies_total)
+    # Full disk spectrum
+    luminosities.append(L_a + L_b + L_c)
 
 
         # ============================================================
