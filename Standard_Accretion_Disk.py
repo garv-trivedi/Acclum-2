@@ -923,12 +923,15 @@ def the_Frequency_vs_Luminosity_part2(p):
     else:
         plot_luminosities = luminosities
 
-    # Energy flux representation
+# --------------------------------------------------
+# Convert frequency (Hz) to photon energy (keV)
+        # --------------------------------------------------
 
-    plot_EL = [
-        e * L
-        for e, L in zip(energies, plot_luminosities)
-    ]
+        energies = [ h * v / (1.60217663e-19 * 1e3) for v in frequencies]
+
+# Energy flux representation for the selected region
+
+        plot_EL = [e * L for e, L in zip(energies, plot_luminosities)]
 
     # ============================================================
     # INTEGRATE SPECTRAL LUMINOSITY
