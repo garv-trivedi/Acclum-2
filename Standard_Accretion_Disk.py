@@ -894,56 +894,7 @@ def the_Frequency_vs_Luminosity_part2(p):
             st.warning("No frequencies available for diagnostics.")
 
     
-    # ============================================================
-    # SPECTRUM REGION SELECTION
-    # ============================================================
-
-    spectrum_region = st.selectbox(
-        "Select disk region for spectral plot:",
-        [
-            "Full disk (a + b + c)",
-            "Region (a)",
-            "Region (b)",
-            "Region (c)",
-        ],
-        key="spectrum_region_selector",
-    )
-
-    # Select the luminosity array to display
-
-    if spectrum_region == "Region (a)":
-        plot_luminosities = luminosities_a
-
-    elif spectrum_region == "Region (b)":
-        plot_luminosities = luminosities_b
-
-    elif spectrum_region == "Region (c)":
-        plot_luminosities = luminosities_c
-
-    else:
-        plot_luminosities = luminosities
-
-# --------------------------------------------------
-# Convert frequency (Hz) to photon energy (keV)
-        # --------------------------------------------------
-
-        energies = [ h * v / (1.60217663e-19 * 1e3) for v in frequencies]
-
-# Energy flux representation for the selected region
-
-        plot_EL = [e * L for e, L in zip(energies, plot_luminosities)]
-
-    # ============================================================
-    # INTEGRATE SPECTRAL LUMINOSITY
-    # ============================================================
-
-    L = integrate_curve(
-        frequencies,
-        plot_luminosities,
-        a=1e10,
-        b=1e15
-    )
-
+   
 def run(p):
     p += 1
     st.markdown('# Spectrum of Standard Accretion Disk')
