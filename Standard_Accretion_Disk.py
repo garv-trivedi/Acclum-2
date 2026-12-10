@@ -830,13 +830,17 @@ def the_Frequency_vs_Luminosity_part2(p):
 
         components = luminosity2_components(i)
 
-        L_a, L_b, L_c = components
+        # Extract numerical luminosities from the dictionary
+        L_a = components["a"]
+        L_b = components["b"]
+        L_c = components["c"]
 
+        # Store separate regional spectra
         luminosities_a.append(L_a)
         luminosities_b.append(L_b)
         luminosities_c.append(L_c)
 
-        #Full disk spectrum
+        # Full disk spectrum (a + b + c)
         luminosities.append(L_a + L_b + L_c)
 
 
@@ -859,10 +863,13 @@ def the_Frequency_vs_Luminosity_part2(p):
             # Calculate each region's contribution separately
             components = luminosity2_components(float(diag_nu))
 
-            L_a, L_b, L_c = components
+            # Extract numerical values from dictionary
+            L_a = components["a"]
+            L_b = components["b"]
+            L_c = components["c"]
 
             L_total = L_a + L_b + L_c
-
+            
             st.write(f"Frequency = {diag_nu:.6e} Hz")
 
             st.write(f"Region (a): L_nu = {L_a:.6e} W/Hz")
