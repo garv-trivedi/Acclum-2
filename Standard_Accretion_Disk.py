@@ -812,13 +812,34 @@ def the_Frequency_vs_Luminosity_part2(p):
                            list(np.linspace(7.5e14, 3e16,20)))
         frequencies=list(dict.fromkeys(frequencies1))
     #finding corresponding luminosity density for selected frequency list                      
-    luminosities=[]
+    
+    # Finding regional luminosity densities for each frequency
+
+    luminosities = []
+
+    luminosities_a = []
+    luminosities_b = []
+    luminosities_c = []
+
     for i in frequencies:
-        Lnew=luminosity2(i)
-        if Lnew!=np.inf:
-            luminosities.append(Lnew)
-        else:
-            luminosities.append(0)
+
+      components = luminosity2_components(i)
+
+      L_a = components["a"]
+      L_b = components["b"]
+      L_c = components["c"]
+
+      L_total = L_a + L_b + L_c
+
+    # Store individual regional contributions
+      luminosities_a.append(L_a if np.isfinite(L_a) else 0)
+      luminosities_b.append(L_b if np.isfinite(L_b) else 0)
+      luminosities_c.append(L_c if np.isfinite(L_c) else 0)
+
+    # Preserve the existing full-disk spectrum
+      luminosies_total = L_total if np.isfinite(L_total) else 0
+      luminosities.append(luminosies_total)
+
 
         # ============================================================
     # DIAGNOSTIC: REGION-WISE SPECTRAL LUMINOSITY
@@ -866,7 +887,43 @@ def the_Frequency_vs_Luminosity_part2(p):
 
         else:
             st.warning("No frequencies available for diagnostics.")
+
     
+# ============================================================
+# SPECTRUM REGION SELECTION
+# ============================================================
+
+spectrum_region = st.selectbox(
+    "Select disk region for spectral plot:",
+    [
+        "Full disk (a + b + c)",
+        "Region (a)",
+        "Region (b)",
+        "Region (c)",
+    ],
+    key="spectrum_region_selector",
+)
+
+# Select the luminosity array to display
+if spectrum_region == "Region (a)":
+    plot_luminosities = luminosities_a
+
+elif spectrum_region == "Region (b)":
+    plot_luminosities = luminosities_b
+
+elif spectrum_region == "Region (c)":
+    plot_luminosities = luminosities_c
+
+else:
+    plot_luminosities = luminosities
+
+# Energy flux representation for the selected spectrum
+plot_EL = [
+    e * L
+    for e, L in zip(energies, plot_luminosities)
+]
+
+       
     #writing formulas using latex
             
     col1,col2=st.columns([2,1.5])
@@ -993,6 +1050,42 @@ def the_Frequency_vs_Luminosity_part2(p):
 
     #changing frequency to KeV and EL= frequency * luminosity density 
     energies=[h*v/(1.60217663e-19*1e3) for v in frequencies]
+    
+    
+# ============================================================
+# SPECTRUM REGION SELECTION
+# ============================================================
+
+spectrum_region = st.selectbox(
+    "Select disk region for spectral plot:",
+    [
+        "Full disk (a + b + c)",
+        "Region (a)",
+        "Region (b)",
+        "Region (c)",
+    ],
+    key="spectrum_region_selector",
+)
+
+if spectrum_region == "Region (a)":
+    plot_luminosities = luminosities_a
+
+elif spectrum_region == "Region (b)":
+    plot_luminosities = luminosities_b
+
+elif spectrum_region == "Region (c)":
+    plot_luminosities = luminosities_c
+
+else:
+    plot_luminosities = luminosities
+
+# Energy representation of the selected spectrum
+plot_EL = [
+    e * L
+    for e, L in zip(energies, plot_luminosities)
+]
+
+    
     EL=[e*v for e,v in zip(luminosities,frequencies)]    
     
     
@@ -1067,8 +1160,8 @@ def the_Frequency_vs_Luminosity_part2(p):
         yn=1e46
        
         st.latex(r'\LARGE{\underline{\bold{L_\nu \ vs \  \nu}}}')
-        nuLnu=[nu*L for nu,L in zip(frequencies,luminosities)]
-        plot_log_scale(frequencies, nuLnu,xo,xn,yo,yn,spectrumv=True,xlabel=r'$log(\nu) \ in \ Hz$',ylabel=r'${\nu}log(L_{\nu}) \ in \ W $')
+        nuLnu_plot = [nu * L for nu, L in zip(frequencies, plot_luminosities)]
+        plot_log_scale(frequencies, nuLnu_plot, xo, xn, yo, yn, spectrumv=True, xlabel=r'$log(\nu) \ in \ Hz$', ylabel=r'${\nu}log(L_{\nu}) \ in \ W $')
 
         st.info(r'Max $ L_\nu $ = ' + f'{lmax:e} '+ r' $W m^{-2} Hz^{-1}$' + f'observed in {spectrum_category(f_lmax)} region at ' +r'$ \nu $'+ f" = {f_lmax:.1e} Hz")
 
@@ -1090,7 +1183,7 @@ def the_Frequency_vs_Luminosity_part2(p):
         xn=h*1e24/(1.60217663e-19*1e3)
         yo=1e-4
         yn=1e50
-        plot_log_scale(energies, EL,xo,xn,yo,yn,spectrume=True, xlabel='log(E) in KeV',ylabel=r'$log(EL_E) \ in \ W $')
+        plot_log_scale(energies, plot_EL, xo, xn, yo, yn, spectrume=True, xlabel='log(E) in KeV', ylabel=r'$log(EL_E) \ in \ W $')
 
         data={"Energy (keV)":energies,"energy flux (W)":EL}
         dataset=pd.DataFrame(data)
@@ -1113,7 +1206,7 @@ def the_Frequency_vs_Luminosity_part2(p):
         d=dpsc*3.0856776e16 #changing distance to m
         
         cgs=st.checkbox('cgs unit',value=True)
-        EFE=[i/(4*pi*d**2) for i in EL]
+        EFE=[i/(4*pi*d**2) for i in plot_EL]
         if cgs:
             xo=1e-17
             xn=1e16
@@ -1155,7 +1248,7 @@ def the_Frequency_vs_Luminosity_part2(p):
         st.latex(r"\nu F_\nu =\nu \frac {L_\nu}{4 \pi d^2} \ where \ d \ is \ in \ meters")
         dpsc=st.number_input('enter distance from source in parsecs',value=1620.3e6,format='%e')
         d=dpsc*3.0856776e16            
-        nuFnu=[nu*L/(4*pi*d**2) for nu,L in zip(frequencies,luminosities)]
+        nuFnu = [nu * L / (4 * pi * d**2) for nu, L in zip(frequencies, plot_luminosities)]
         plot_log_scale(frequencies, nuFnu,xo,xn,yo,yn,spectrumv=True, xlabel=r'$log(\nu) in Hz$',ylabel=r'$log(\nu L_{\nu}) (watts) $')
 
         if st.checkbox("View data(Hz vs watts)",key="data g4"):
@@ -1170,7 +1263,7 @@ def the_Frequency_vs_Luminosity_part2(p):
         if st.checkbox("View data (Ryd vs erg/s)",key="data g5",value=True):
             
             freq_Ryd=[i/3.28984196e15 for  i in frequencies]
-            nuLnu_cgs =[i*1e3 for i in nuLnu]
+            nuLnu_cgs =[i*1e3 for i in nuLnu_plot]
             data={r"frequencies (Hz)":freq_Ryd,r"$\nu F_{\nu} erg/s":nuFnu_cgs}
             
             dataset=pd.DataFrame(data)
