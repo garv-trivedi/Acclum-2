@@ -566,7 +566,7 @@ if choice =='Accretion rate':
 if choice =='Eddington ratio and accretion efficiency':
     st.sidebar.latex(r"\dot{M} = \frac {\epsilon} {\zeta} \frac {1.3 10^{31}}{c^2} M_{BH} \ ,where \ M_{BH} \ is \ in \ solar \ masses")
     eddington_ratio = st.sidebar.number_input(r"Eddington ratio ($\epsilon$)", value=1e-1, format="%e")
-    accretion_efficiency = st.sidebar.number_input("Accretion efficiency ($\zeta$)", value=1e-1, format="%e")
+    accretion_efficiency = st.sidebar.number_input( r"Accretion efficiency ($\zeta$)", value=1e-1, format="%e")
     m_dot=m_dotf(eddington_ratio,accretion_efficiency)
 
 # ------------------------------------------------------------
@@ -772,8 +772,8 @@ def the_region_a_part():
         r_in=r_in_val
     )
 
-    st.info(f"Transition Radius $r_{{s,ab}} = {r_ab:.2f} \, R_S$")
-
+    st.info(rf"Transition Radius $r_{{s,ab}} = {r_ab:.2f} \, R_S$")
+    
     # Render plots
     fig = plot_region_a(r_grid, T_vals, n_vals, r_ab)
     st.pyplot(fig)
@@ -917,29 +917,32 @@ elif spectrum_region == "Region (c)":
 else:
     plot_luminosities = luminosities
 
-# Energy flux representation for the selected spectrum
-plot_EL = [
-    e * L
-    for e, L in zip(energies, plot_luminosities)
-]
 
-       
-    #writing formulas using latex
-            
-    col1,col2=st.columns([2,1.5])
-    with  col1:
-        st.latex(r" \dot{M} = \frac {\epsilon} {\zeta} \frac {1.3 \times 10^{31}}{c^2} \frac{M_{\bullet}}{M_{\odot}} ")    
-        st.latex(r"T(r)^4 =\left( \frac {3GM_{\bullet}\dot{M}} {8 \pi \sigma}\right)\left [\frac{1 - \sqrt{\frac{r_{ISCO}}{r}}}{r^3} \right] \ \ K^4")
-        st.latex(r'L_\nu = \frac{16 \pi^2 h \nu^3}{c^2} cosi \int_{r_i}^{r_o}  \frac{r}{e^{\frac{h \nu}{k T(r)}}-1} d r \ \ W Hz^{-1}')
-    
-    with col2:
-        st.write(r"$ Where, $")
-        st.write(r"$ \epsilon \rightarrow Eddington \ ratio $")
-        st.write(r"$ \zeta \rightarrow Accretion \ efficiency $")
-        st.write(r"$ M_{\bullet} \rightarrow Mass \ of \ black \ hole $")
-        st.write(r"$ \dot{M} \rightarrow Accretion \ rate $")
-        st.write(r"$ \sigma \rightarrow  Stefan \ Bolzsmann \ constant $")
-        st.write(r"$ h \rightarrow  Planck's \ constant $")
+# Energy flux representation for the selected spectrum
+plot_EL = [e * L for e, L in zip(energies, plot_luminosities)]
+
+
+# --------------------------------------------------
+# Writing formulas using LaTeX
+# --------------------------------------------------
+
+col1, col2 = st.columns([2, 1.5])
+
+with col1:
+    st.latex(r"\dot{M} = \frac{\epsilon}{\zeta} " r"\frac{1.3 \times 10^{31}}{c^2} " r"\frac{M_{\bullet}}{M_{\odot}}")
+
+    st.latex(r"T(r)^4 = \left(\frac{3GM_{\bullet}\dot{M}}{8\pi\sigma}\right)" r"\left[\frac{1-\sqrt{\frac{r_{ISCO}}{r}}}{r^3}\right]" r"\quad K^4")
+
+    st.latex(r"L_\nu = \frac{16\pi^2 h\nu^3}{c^2}\cos i" r"\int_{r_i}^{r_o}" r"\frac{r}{e^{\frac{h\nu}{kT(r)}}-1}\,dr" r"\quad W\,Hz^{-1}")
+
+with col2:
+    st.write(r"Where:")
+    st.write(r"$\epsilon \rightarrow Eddington\ ratio$")
+    st.write(r"$\zeta \rightarrow Accretion\ efficiency$")
+    st.write(r"$M_{\bullet} \rightarrow Mass\ of\ black\ hole$")
+    st.write(r"$\dot{M} \rightarrow Accretion\ rate$")
+    st.write(r"$\sigma \rightarrow Stefan\text{-}Boltzmann\ constant$")
+    st.write(r"$h \rightarrow Planck's\ constant$")
 
    # if st.checkbox(r"Derivation of $ \dot{M} $",value=False):
     #    st.latex(r"L = \zeta \dot{M} c^2")
