@@ -781,7 +781,11 @@ def the_region_a_part():
 #---------------------------------------------------------------------------------------------------------
 
 def the_Frequency_vs_Luminosity_part2(p):
-    global frequencies, luminosities
+    global frequencies
+    global luminosities
+    global luminosities_a
+    global luminosities_b
+    global luminosities_c
     
     #creating a list of frequencies based on large or small data option
     p+=1
@@ -855,9 +859,8 @@ def the_Frequency_vs_Luminosity_part2(p):
             # Calculate each region's contribution separately
             components = luminosity2_components(float(diag_nu))
 
-            L_a = components["a"]
-            L_b = components["b"]
-            L_c = components["c"]
+            L_a, L_b, L_c = components
+
             L_total = L_a + L_b + L_c
 
             st.write(f"Frequency = {diag_nu:.6e} Hz")
@@ -884,37 +887,41 @@ def the_Frequency_vs_Luminosity_part2(p):
             st.warning("No frequencies available for diagnostics.")
 
     
-# ============================================================
-# SPECTRUM REGION SELECTION
-# ============================================================
+    # ============================================================
+    # SPECTRUM REGION SELECTION
+    # ============================================================
 
-spectrum_region = st.selectbox(
-    "Select disk region for spectral plot:",
-    [
-        "Full disk (a + b + c)",
-        "Region (a)",
-        "Region (b)",
-        "Region (c)",
-    ],
-    key="spectrum_region_selector",
-)
+    spectrum_region = st.selectbox(
+        "Select disk region for spectral plot:",
+        [
+            "Full disk (a + b + c)",
+            "Region (a)",
+            "Region (b)",
+            "Region (c)",
+        ],
+        key="spectrum_region_selector",
+    )
 
-# Select the luminosity array to display
-if spectrum_region == "Region (a)":
-    plot_luminosities = luminosities_a
+    # Select the luminosity array to display
 
-elif spectrum_region == "Region (b)":
-    plot_luminosities = luminosities_b
+    if spectrum_region == "Region (a)":
+        plot_luminosities = luminosities_a
 
-elif spectrum_region == "Region (c)":
-    plot_luminosities = luminosities_c
+    elif spectrum_region == "Region (b)":
+        plot_luminosities = luminosities_b
 
-else:
-    plot_luminosities = luminosities
+    elif spectrum_region == "Region (c)":
+        plot_luminosities = luminosities_c
 
+    else:
+        plot_luminosities = luminosities
 
-# Energy flux representation for the selected spectrum
-plot_EL = [e * L for e, L in zip(energies, plot_luminosities)]
+    # Energy flux representation
+
+    plot_EL = [
+        e * L
+        for e, L in zip(energies, plot_luminosities)
+    ]
 
 
 # --------------------------------------------------
