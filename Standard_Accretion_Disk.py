@@ -1083,10 +1083,7 @@ else:
     plot_luminosities = luminosities
 
 # Energy representation of the selected spectrum
-plot_EL = [
-    e * L
-    for e, L in zip(energies, plot_luminosities)
-]
+    plot_EL = [e * L for e, L in zip(energies, plot_luminosities)]
 
     
     EL=[e*v for e,v in zip(luminosities,frequencies)]    
