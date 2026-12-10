@@ -23,7 +23,7 @@ from Temp_Profile import (temp_region_a, density_region_a, temp_region_b, densit
 warnings.filterwarnings("ignore")
 
 #set version
-st.sidebar.info(" ## Version 17")
+st.sidebar.info(" ## Version 18")
 st.sidebar.write("Developed by Pranjal Sharma")
 st.sidebar.write("Under the guidance of Dr. C. Konar")
 
