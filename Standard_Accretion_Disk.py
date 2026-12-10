@@ -923,6 +923,16 @@ def the_Frequency_vs_Luminosity_part2(p):
         for e, L in zip(energies, plot_luminosities)
     ]
 
+    # ============================================================
+    # INTEGRATE SPECTRAL LUMINOSITY
+    # ============================================================
+
+    L = integrate_curve(
+        frequencies,
+        plot_luminosities,
+        a=1e10,
+        b=1e15
+    )
 
 # --------------------------------------------------
 # Writing formulas using LaTeX
@@ -989,7 +999,6 @@ with col2:
         st.table(data)
 
     #integrating the luminosity density curve wuth respect to frequency to get Luminosity
-    L=integrate_curve(frequencies,luminosities,a=1e10,b=1e15)
     L_np=np.trapezoid(luminosities,frequencies)
 
     st.success(f"""
